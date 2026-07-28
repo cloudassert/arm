@@ -1,0 +1,51 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2018-05-01/subscriptionDeploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "description": "Grants an existing Entra service principal the built-in Cost Management Reader role on this subscription. This is the only permission BlackTops needs to collect cost data, and it cannot read resource contents \u2014 only billing figures. Re-running this deployment is safe: the role assignment name is derived from (subscription, principal, role), so it updates in place rather than creating a duplicate."
+  },
+  "parameters": {
+    "principalId": {
+      "type": "string",
+      "metadata": {
+        "description": "Object ID of the service principal to grant access to. This is the *enterprise application* object id, not the application (client) id \u2014 Azure rejects the latter with a 'principal does not exist' error that gives no hint which one it wanted."
+      }
+    },
+    "roleAssignmentName": {
+      "type": "string",
+      "defaultValue": "[guid(subscription().id, parameters('principalId'), 'CostManagementReader')]",
+      "metadata": {
+        "description": "Deterministic GUID derived from (subscription, principal, role), so re-running the template is idempotent rather than creating a second assignment or failing on a name clash."
+      }
+    }
+  },
+  "variables": {
+    "costManagementReaderRoleId": "72fafb9e-0641-4937-9268-a91bfd8191a3"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "name": "[parameters('roleAssignmentName')]",
+      "properties": {
+        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('costManagementReaderRoleId'))]",
+        "principalId": "[parameters('principalId')]",
+        "principalType": "ServicePrincipal"
+      }
+    }
+  ],
+  "outputs": {
+    "subscriptionId": {
+      "type": "string",
+      "value": "[subscription().subscriptionId]"
+    },
+    "tenantId": {
+      "type": "string",
+      "value": "[subscription().tenantId]"
+    },
+    "roleAssigned": {
+      "type": "string",
+      "value": "Cost Management Reader"
+    }
+  }
+}
